@@ -11,3 +11,6 @@ CLANG_WARN_OBJC_REPEATED_USE_OF_WEAK = YES
 CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES
 GCC_WARN_SHADOW = YES
 CLANG_WARN_UNREACHABLE_CODE = YES
+
+// Link the frameworks needed by the Rust backend
+OTHER_LDFLAGS = $(inherited) -lc++ -framework Accelerate -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation

@@ -39,6 +39,7 @@ dependencies:
   ffi: ^2.2.0
   rust_lib_void_ui:
     path: rust_builder
+  window_manager: ^0.5.1
 
 dev_dependencies:
   flutter_test:
@@ -58,11 +59,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
