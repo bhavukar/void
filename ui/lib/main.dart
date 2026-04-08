@@ -48,12 +48,8 @@ void main() async {
   });
 
   // Start the VOID daemon in background
-  try {
-    startDaemon();
-  } catch (e) {
-    debugPrint("Failed to start VOID daemon: $e");
-  }
-
+  // Note: We don't call it here anymore, we'll call it in the widget state to handle the stream
+  
   runApp(const MyApp());
 }
 
@@ -67,22 +63,61 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> with TrayListener, WindowListener {
   bool isDaemonRunning = true;
   List<String> logs = ["Initializing VOID..."];
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     trayManager.addListener(this);
     windowManager.addListener(this);
-    // In a real app, we'd listen to a stream from Rust for logs
-    setState(() {
-      logs.add("VOID Daemon started.");
-    });
+    
+    // Start listening to the Rust daemon stream
+    _initDaemon();
+  }
+
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  void _initDaemon() {
+    try {
+      startDaemon().listen((event) {
+        setState(() {
+          logs.add(event);
+          // Keep only last 50 logs
+          if (logs.length > 50) {
+            logs.removeAt(0);
+          }
+        });
+        // Scroll to bottom after state update
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      }, onError: (e) {
+        setState(() {
+          logs.add("Error: $e");
+          isDaemonRunning = false;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      });
+    } catch (e) {
+      debugPrint("Failed to start VOID daemon: $e");
+      setState(() {
+        logs.add("Failed to start: $e");
+        isDaemonRunning = false;
+      });
+    }
   }
 
   @override
   void dispose() {
     trayManager.removeListener(this);
     windowManager.removeListener(this);
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -177,6 +212,7 @@ class _MyAppState extends State<MyApp> with TrayListener, WindowListener {
         border: Border.all(color: Colors.blueGrey.withOpacity(0.3)),
       ),
       child: ListView.builder(
+        controller: _scrollController,
         itemCount: logs.length,
         itemBuilder: (context, index) {
           return Padding(
